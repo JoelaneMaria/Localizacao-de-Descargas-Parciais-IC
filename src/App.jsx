@@ -32,6 +32,7 @@ function App() {
     max: 100,
     samples: 500,
   });
+
   const [fixedDistance, setFixedDistance] = useState(500);
 
   // Computed results
@@ -41,7 +42,10 @@ function App() {
 
   // Apply theme to document
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.documentElement.setAttribute(
+      'data-theme',
+      dark ? 'dark' : 'light'
+    );
   }, [dark]);
 
   // Handle parameter changes
@@ -75,8 +79,13 @@ function App() {
     const sigma = parseFloat(p.sigma);
     const n = parseFloat(p.n);
 
-    if (mu <= 0) return 'A permeabilidade relativa (μr) deve ser positiva.';
-    if (sigma < 0) return 'A condutividade (σ) não pode ser negativa.';
+    if (mu <= 0) {
+      return 'A permeabilidade relativa (μr) deve ser positiva.';
+    }
+
+    if (sigma < 0) {
+      return 'A condutividade (σ) não pode ser negativa.';
+    }
 
     if (!Number.isFinite(n) || n <= 0) {
       return 'O expoente de propagação (n) deve ser positivo.';
@@ -96,11 +105,25 @@ function App() {
     const eps = parseFloat(p.eps);
     const s = parseFloat(p.s);
 
-    if (ht <= 0) return 'A altura do transmissor (ht) deve ser positiva.';
-    if (hr <= 0) return 'A altura do receptor (hr) deve ser positiva.';
-    if (f <= 0) return 'A frequência (f) deve ser positiva.';
-    if (eps <= 0) return 'A permissividade relativa (εr) deve ser positiva.';
-    if (s < 0) return 'A rugosidade (s) não pode ser negativa.';
+    if (ht <= 0) {
+      return 'A altura do transmissor (ht) deve ser positiva.';
+    }
+
+    if (hr <= 0) {
+      return 'A altura do receptor (hr) deve ser positiva.';
+    }
+
+    if (f <= 0) {
+      return 'A frequência (f) deve ser positiva.';
+    }
+
+    if (eps <= 0) {
+      return 'A permissividade relativa (εr) deve ser positiva.';
+    }
+
+    if (s < 0) {
+      return 'A rugosidade (s) não pode ser negativa.';
+    }
 
     const u = parseFloat(uncertainty);
 
@@ -114,10 +137,22 @@ function App() {
       const hMax = parseFloat(heightConfig.max);
       const hSamples = parseInt(heightConfig.samples);
 
-      if (isNaN(fd) || fd <= 0) return 'A distância fixa deve ser positiva.';
-      if (isNaN(hMin) || hMin <= 0) return 'A altura mínima deve ser positiva.';
-      if (isNaN(hMax) || hMax <= 0) return 'A altura máxima deve ser positiva.';
-      if (hMin >= hMax) return 'A altura mínima deve ser menor que a máxima.';
+      if (isNaN(fd) || fd <= 0) {
+        return 'A distância fixa deve ser positiva.';
+      }
+
+      if (isNaN(hMin) || hMin <= 0) {
+        return 'A altura mínima deve ser positiva.';
+      }
+
+      if (isNaN(hMax) || hMax <= 0) {
+        return 'A altura máxima deve ser positiva.';
+      }
+
+      if (hMin >= hMax) {
+        return 'A altura mínima deve ser menor que a máxima.';
+      }
+
       if (isNaN(hSamples) || hSamples < 10) {
         return 'O número de amostras deve ser pelo menos 10.';
       }
@@ -154,30 +189,29 @@ function App() {
     const u = parseFloat(uncertainty);
 
     try {
-      // Calculate distance graph over an extended range.
-      // Initial visualization remains between 1 m and 1000 m.
-      const generatedDistances = generateDistances(0.1, 30000, 60000);
-
-      // Ensure that exactly 1 meter is included for the KPI calculation.
-      const distances = [
-        ...new Set([...generatedDistances, 1]),
-      ].sort((a, b) => a - b);
+      // Always calculate distance graph
+      const distances = generateDistances(1, 1000, 2000);
 
       const distCalc = calcTwoRayModel(numParams, distances);
+
       const distUncertainty = calcUncertaintyBands(distCalc.Pr, u);
 
-      // Find Pr exactly at 1 meter
+      // Find Pr at exactly 1 meter
       const idx1m = distances.indexOf(1);
+
+      if (idx1m === -1) {
+        throw new Error('A distância de 1 metro não foi encontrada.');
+      }
+
       const prAt1m = distCalc.Pr[idx1m];
 
-      // Find Pr at breakpoint
-      const idxR = distances.findIndex(
-        (di) => di >= distCalc.breakpoint
-      );
+// Calculate Pr at the exact breakpoint
+const breakpointCalc = calcTwoRayModel(
+  numParams,
+  [distCalc.breakpoint]
+);
 
-      const prAtR = idxR >= 0
-        ? distCalc.Pr[idxR]
-        : distCalc.Pr[distCalc.Pr.length - 1];
+const prAtR = breakpointCalc.Pr[0];
 
       setDistResult({
         distances,
@@ -197,8 +231,17 @@ function App() {
         const fd = parseFloat(fixedDistance);
 
         const heights = generateHeights(hMin, hMax, hSamples);
-        const heightCalc = calcTwoRayVsHeight(numParams, fd, heights);
-        const heightUncertainty = calcUncertaintyBands(heightCalc.Pr, u);
+
+        const heightCalc = calcTwoRayVsHeight(
+          numParams,
+          fd,
+          heights
+        );
+
+        const heightUncertainty = calcUncertaintyBands(
+          heightCalc.Pr,
+          u
+        );
 
         setHeightResult({
           heights,
@@ -210,7 +253,14 @@ function App() {
       setErrorMsg(`Erro no cálculo: ${err.message}`);
       console.error(err);
     }
-  }, [params, uncertainty, activeTab, heightConfig, fixedDistance, validateParams]);
+  }, [
+    params,
+    uncertainty,
+    activeTab,
+    heightConfig,
+    fixedDistance,
+    validateParams,
+  ]);
 
   // Toggle theme
   const toggleTheme = useCallback(() => {
@@ -226,9 +276,18 @@ function App() {
           <span>— Modelo de Dois Raios</span>
         </h1>
 
-        <button className="toggle-btn" onClick={toggleTheme} type="button">
-          <span className="toggle-icon">{dark ? '☀️' : '🌙'}</span>
-          <span>{dark ? 'Modo Claro' : 'Modo Escuro'}</span>
+        <button
+          className="toggle-btn"
+          onClick={toggleTheme}
+          type="button"
+        >
+          <span className="toggle-icon">
+            {dark ? '☀️' : '🌙'}
+          </span>
+
+          <span>
+            {dark ? 'Modo Claro' : 'Modo Escuro'}
+          </span>
         </button>
       </div>
 
@@ -253,28 +312,44 @@ function App() {
           <div className="info-strip">
             <KPI
               label="Comprimento de onda (λ)"
-              value={distResult ? distResult.lambda.toExponential(3) : '—'}
+              value={
+                distResult
+                  ? distResult.lambda.toExponential(3)
+                  : '—'
+              }
               sub="metros"
               tooltip="Comprimento de onda do sinal eletromagnético, calculado como c/f."
             />
 
             <KPI
               label="Distância de transição (Rb)"
-              value={distResult ? distResult.breakpoint.toFixed(1) : '—'}
+              value={
+                distResult
+                  ? distResult.breakpoint.toFixed(1)
+                  : '—'
+              }
               sub="metros"
               tooltip="Distância de transição (breakpoint): Rb = 4·ht·hr / λ. Além desta distância, o modelo de dois raios prevê atenuação mais acentuada."
             />
 
             <KPI
               label="Potência recebida a 1 m"
-              value={distResult ? distResult.prAt1m.toFixed(2) : '—'}
+              value={
+                distResult
+                  ? distResult.prAt1m.toFixed(2)
+                  : '—'
+              }
               sub="dBm"
               tooltip="Potência recebida calculada na distância de referência de 1 metro."
             />
 
             <KPI
               label="Potência recebida na distância de transição"
-              value={distResult ? distResult.prAtR.toFixed(2) : '—'}
+              value={
+                distResult
+                  ? distResult.prAtR.toFixed(2)
+                  : '—'
+              }
               sub="dBm"
               tooltip="Potência recebida calculada na distância de transição (breakpoint)."
             />
@@ -291,6 +366,8 @@ function App() {
             heights={heightResult?.heights}
             PrHeight={heightResult?.Pr}
             uncertaintyHeight={heightResult?.uncertainty}
+            Pt={parseFloat(params.Pt)}
+            n={parseFloat(params.n)}
             dark={dark}
           />
         </main>
