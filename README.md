@@ -10,7 +10,7 @@ Este projeto apresenta um simulador baseado no Modelo de Dois Raios com Reflexã
 
 O programa pode ser utilizado diretamente pelo navegador, sem necessidade de instalação.
 
-[**Abrir Simulador**](https://github.com/JMaria774/Loc.-DP---A)
+[**Abrir Simulador**](https://jmaria774.github.io/Loc.-DP---A/)
 
 ## Tecnologias utilizadas
 
